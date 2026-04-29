@@ -7,6 +7,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased](https://github.com/gsd-build/get-shit-done/compare/v1.38.5...HEAD)
 
 ### Added
+- **Six namespace meta-skill routers** (`gsd:workflow`, `gsd:project`, `gsd:review`,
+  `gsd:context`, `gsd:manage`, `gsd:ideate`) — implement two-stage hierarchical routing:
+  model selects a namespace (6 options) then a sub-skill (~15 options) instead of
+  choosing flat from 86. Full-install achieves minimal-install token cost (~120 tokens vs
+  ~2,150). Descriptions use keyword-tag format (pipe-separated, ≤ 60 chars) per Tool
+  Attention research showing keyword-dense tags outperform prose at ~40% the token cost.
+  (#2792)
+- **`gsd-health --context` mode** — estimates session context utilization and warns at
+  60% (consider `/gsd-thread`) and 70% (reasoning quality may degrade — fracture point
+  identified across five 2025–2026 papers for Claude Sonnet 4.6 at ~140K/200K tokens).
+  (#2792)
 - `--minimal` install flag (alias `--core-only`) writes only the main-loop core skills
   (`new-project`, `discuss-phase`, `plan-phase`, `execute-phase`, `help`, `update`) and
   zero `gsd-*` subagents. Cuts cold-start system-prompt overhead from ~12k tokens to
