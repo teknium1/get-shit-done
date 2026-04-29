@@ -12,6 +12,151 @@
 
 ---
 
+## Namespace Router Skills
+
+GSD exposes six namespace router skills that implement two-stage hierarchical routing. Instead of
+the model selecting from a flat listing of 86+ skills, it first selects a namespace (6 options)
+then routes to the appropriate sub-skill within that namespace (~6–11 options per namespace). This
+reduces system-prompt token overhead from ~2,150 tokens (full install) to ~120 tokens — equivalent
+to minimal-install cost without restricting the capability surface.
+
+Invoke any namespace router directly (e.g. `/gsd-ns-workflow`) — it reads your request and
+dispatches to the matching sub-skill automatically.
+
+| Namespace | `name:` | Covers |
+|-----------|---------|--------|
+| `/gsd-ns-workflow` | `gsd:workflow` | Phase pipeline — discuss, spec, plan, execute, verify, research |
+| `/gsd-ns-project` | `gsd:project` | Project lifecycle — new project/milestone, complete, audit, gaps, summary |
+| `/gsd-ns-review` | `gsd:review` | Quality gates — code review, audit, security, eval, UI review, debug |
+| `/gsd-ns-context` | `gsd:context` | Codebase intelligence — map, scan, intel, graphify, docs |
+| `/gsd-ns-manage` | `gsd:manage` | Configuration, workspaces, workstreams, update, ship, inbox |
+| `/gsd-ns-ideate` | `gsd:ideate` | Exploration and capture — explore, sketch, spike, notes, todos |
+
+### `/gsd-ns-workflow` (`gsd:workflow`)
+
+Routes phase-pipeline operations to the appropriate sub-skill based on user intent.
+
+| User wants | Dispatches to |
+|------------|---------------|
+| Gather context before planning | `gsd-discuss-phase` |
+| Clarify what a phase delivers | `gsd-spec-phase` |
+| Create a PLAN.md | `gsd-plan-phase` |
+| Execute plans in a phase | `gsd-execute-phase` |
+| Verify built features | `gsd-verify-work` |
+| Research implementation approach | `gsd-research-phase` |
+| Offload planning to cloud | `gsd-ultraplan-phase` |
+| Cross-AI plan review loop | `gsd-plan-review-convergence` |
+
+```bash
+/gsd-ns-workflow                    # Describe what you want — routes automatically
+```
+
+---
+
+### `/gsd-ns-project` (`gsd:project`)
+
+Routes project and milestone lifecycle operations.
+
+| User wants | Dispatches to |
+|------------|---------------|
+| Start a new project | `gsd-new-project` |
+| Create a new milestone | `gsd-new-milestone` |
+| Complete the current milestone | `gsd-complete-milestone` |
+| Audit a milestone for issues | `gsd-audit-milestone` |
+| Identify gaps in milestone plan | `gsd-plan-milestone-gaps` |
+| Summarize milestone status | `gsd-milestone-summary` |
+
+```bash
+/gsd-ns-project                     # Describe what you want — routes automatically
+```
+
+---
+
+### `/gsd-ns-review` (`gsd:review`)
+
+Routes quality and review operations.
+
+| User wants | Dispatches to |
+|------------|---------------|
+| Review code for quality and correctness | `gsd-code-review` |
+| Audit UAT / acceptance testing | `gsd-audit-uat` |
+| Security review of a phase | `gsd-secure-phase` |
+| Evaluate AI response quality | `gsd-eval-review` |
+| Review UI for design and accessibility | `gsd-ui-review` |
+| Validate phase outputs | `gsd-validate-phase` |
+| Debug a failing feature or error | `gsd-debug` |
+| Forensic investigation of a broken system | `gsd-forensics` |
+
+```bash
+/gsd-ns-review                      # Describe what you want — routes automatically
+```
+
+---
+
+### `/gsd-ns-context` (`gsd:context`)
+
+Routes codebase intelligence operations.
+
+| User wants | Dispatches to |
+|------------|---------------|
+| Map the full codebase structure | `gsd-map-codebase` |
+| Scan for patterns or issues | `gsd-scan` |
+| Deep codebase intelligence analysis | `gsd-intel` |
+| Generate a visual dependency graph | `gsd-graphify` |
+| Update project documentation | `gsd-docs-update` |
+| Extract learnings from a completed phase | `gsd-extract_learnings` |
+
+```bash
+/gsd-ns-context                     # Describe what you want — routes automatically
+```
+
+---
+
+### `/gsd-ns-manage` (`gsd:manage`)
+
+Routes configuration, workspace, and operational management.
+
+| User wants | Dispatches to |
+|------------|---------------|
+| View or change GSD settings | `gsd-settings` |
+| Manage workspaces | `gsd-list-workspaces` |
+| Manage parallel workstreams | `gsd-workstreams` |
+| Continue work in a fresh context thread | `gsd-thread` |
+| Pause current work | `gsd-pause-work` |
+| Resume paused work | `gsd-resume-work` |
+| Update work status | `gsd-update` |
+| Ship completed work | `gsd-ship` |
+| Process inbox items | `gsd-inbox` |
+| Create a PR branch | `gsd-pr-branch` |
+| Undo the last GSD action | `gsd-undo` |
+
+```bash
+/gsd-ns-manage                      # Describe what you want — routes automatically
+```
+
+---
+
+### `/gsd-ns-ideate` (`gsd:ideate`)
+
+Routes exploration and capture operations.
+
+| User wants | Dispatches to |
+|------------|---------------|
+| Explore an idea or opportunity | `gsd-explore` |
+| Sketch out a rough design or plan | `gsd-sketch` |
+| Time-boxed technical spike | `gsd-spike` |
+| Write a spec for a phase | `gsd-spec-phase` |
+| Capture a quick note | `gsd-note` |
+| Add a todo item | `gsd-add-todo` |
+| Add an item to the backlog | `gsd-add-backlog` |
+| Plant a seed for a future idea | `gsd-plant-seed` |
+
+```bash
+/gsd-ns-ideate                      # Describe what you want — routes automatically
+```
+
+---
+
 ## Core Workflow Commands
 
 ### `/gsd-new-project`
@@ -898,11 +1043,23 @@ Validate `.planning/` directory integrity.
 | Flag | Description |
 |------|-------------|
 | `--repair` | Auto-fix recoverable issues |
+| `--context` | Estimate session context utilization and warn if approaching the quality fracture point |
 
 ```bash
 /gsd-health                         # Check integrity
 /gsd-health --repair                # Check and fix
+/gsd-health --context               # Check context utilization
 ```
+
+**`--context` mode** estimates how much of the model's context window the current session is
+consuming and warns at thresholds identified in 2025–2026 research as degradation points for
+Claude Sonnet 4.6 with a 200K token context window (~140K token fracture threshold):
+
+| Utilization | Status | Recommendation |
+|-------------|--------|----------------|
+| < 60% | OK | No action needed |
+| 60–70% | Warning | Consider `/gsd-thread` to continue in a fresh context |
+| > 70% | Critical | Reasoning quality may degrade — `/gsd-thread` strongly recommended |
 
 ### `/gsd-cleanup`
 

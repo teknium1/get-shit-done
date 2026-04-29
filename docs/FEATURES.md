@@ -144,6 +144,9 @@
   - [Agent Size-Budget Enforcement](#119-agent-size-budget-enforcement)
   - [Shared Boilerplate Extraction](#120-shared-boilerplate-extraction)
   - [Knowledge Graph Integration](#121-knowledge-graph-integration)
+- [v1.39.0 Features](#v1390-features)
+  - [Namespace Meta-Skill Routing](#namespace-meta-skill-routing)
+  - [Health Validation `--context` Mode](#19-health-validation)
 - [v1.32 Features](#v132-features)
   - [STATE.md Consistency Gates](#69-statemd-consistency-gates)
   - [Autonomous `--to N` Flag](#70-autonomous---to-n-flag)
@@ -623,9 +626,9 @@
 
 ### 19. Health Validation
 
-**Command:** `/gsd-health [--repair]`
+**Command:** `/gsd-health [--repair] [--context]`
 
-**Purpose:** Validate `.planning/` directory integrity and auto-repair issues.
+**Purpose:** Validate `.planning/` directory integrity, auto-repair issues, and optionally report session context utilization.
 
 **Requirements:**
 - REQ-HEALTH-01: System MUST check for missing required files
@@ -633,6 +636,19 @@
 - REQ-HEALTH-03: System MUST detect orphaned plans without summaries
 - REQ-HEALTH-04: System MUST check phase numbering and roadmap sync
 - REQ-HEALTH-05: `--repair` flag MUST auto-fix recoverable issues
+- REQ-HEALTH-06: `--context` flag MUST estimate session context utilization and report against three utilization bands
+- REQ-HEALTH-07: Context utilization at 60–70% MUST warn the user to consider `/gsd-thread`
+- REQ-HEALTH-08: Context utilization above 70% MUST issue a critical warning recommending `/gsd-thread` immediately
+
+**`--context` utilization bands:**
+
+| Utilization | Status | Action |
+|-------------|--------|--------|
+| < 60% | OK | No action needed |
+| 60–70% | Warning | Consider `/gsd-thread` to continue in a fresh context |
+| > 70% | Critical | Reasoning quality may degrade — `/gsd-thread` strongly recommended |
+
+The 70% fracture point reflects research on Claude Sonnet 4.6 with a 200K context window (≈140K tokens). Above this threshold, multi-step reasoning reliability measurably degrades.
 
 ---
 
@@ -1799,6 +1815,28 @@ Test suite that scans all agent, workflow, and command files for embedded inject
 
 ---
 
+### Namespace Meta-Skill Routing
+
+GSD optionally exposes six namespace router skills that implement two-stage hierarchical
+routing. Instead of the model selecting from a flat listing of 59+ skills, it first selects
+a namespace (6 options), then routes to the appropriate sub-skill (~6–11 options within the
+namespace). This reduces system-prompt token overhead from ~2,150 tokens (full install) to
+~120 tokens — equivalent to minimal-install cost without restricting the capability surface.
+
+| Namespace | Covers |
+|---|---|
+| `gsd:workflow` | Phase pipeline — discuss, spec, plan, execute, verify, research |
+| `gsd:project` | Project lifecycle — new project/milestone, complete, audit, gaps, summary |
+| `gsd:review` | Quality gates — code review, audit, security, eval, UI review, debug |
+| `gsd:context` | Codebase intelligence — map, scan, intel, graphify, docs |
+| `gsd:manage` | Configuration, workspaces, workstreams, update, ship, inbox |
+| `gsd:ideate` | Exploration and capture — explore, sketch, spike, notes, todos |
+
+Invoke any namespace router directly (`/gsd-ns-workflow`) — it reads your request and
+dispatches to the matching sub-skill automatically.
+
+---
+
 ### 75. Discuss-Phase `--power` Flag
 
 **Flag:** `/gsd-discuss-phase --power`
@@ -2599,3 +2637,54 @@ Users who run a memory / knowledge-base MCP server (for example, ExoCortex-style
 
 **Configuration:** `graphify.enabled`, `graphify.build_timeout`
 **Reference files:** `commands/gsd/graphify.md`, `bin/lib/graphify.cjs`
+
+---
+
+## v1.39.0 Features
+
+### Namespace Meta-Skill Routing
+
+**Commands:** `/gsd-ns-workflow`, `/gsd-ns-project`, `/gsd-ns-review`, `/gsd-ns-context`, `/gsd-ns-manage`, `/gsd-ns-ideate`
+
+**Purpose:** Two-stage hierarchical routing that reduces system-prompt overhead while preserving the full GSD capability surface. The model selects a namespace (6 options) then routes to the appropriate sub-skill (~6–11 options per namespace), rather than selecting from a flat listing of 86+ skills.
+
+**Requirements:**
+- REQ-NS-01: Each namespace router MUST expose a `name:` field in the form `gsd:<namespace>`
+- REQ-NS-02: Each router MUST contain a routing table mapping user intent to sub-skill names
+- REQ-NS-03: Each router MUST invoke the matched sub-skill directly via the Skill tool
+- REQ-NS-04: The six namespaces MUST cover the full GSD capability surface without overlap
+- REQ-NS-05: System-prompt token cost when using namespace routers MUST be ~120 tokens (vs ~2,150 for full install)
+
+| Namespace | `name:` | Sub-skills |
+|-----------|---------|------------|
+| `/gsd-ns-workflow` | `gsd:workflow` | discuss-phase, spec-phase, plan-phase, execute-phase, verify-work, research-phase, ultraplan-phase, plan-review-convergence |
+| `/gsd-ns-project` | `gsd:project` | new-project, new-milestone, complete-milestone, audit-milestone, plan-milestone-gaps, milestone-summary |
+| `/gsd-ns-review` | `gsd:review` | code-review, audit-uat, secure-phase, eval-review, ui-review, validate-phase, debug, forensics |
+| `/gsd-ns-context` | `gsd:context` | map-codebase, scan, intel, graphify, docs-update, extract_learnings |
+| `/gsd-ns-manage` | `gsd:manage` | settings, list-workspaces, workstreams, thread, pause-work, resume-work, update, ship, inbox, pr-branch, undo |
+| `/gsd-ns-ideate` | `gsd:ideate` | explore, sketch, spike, spec-phase, note, add-todo, add-backlog, plant-seed |
+
+**Reference files:** `commands/gsd/ns-workflow.md`, `commands/gsd/ns-project.md`, `commands/gsd/ns-review.md`, `commands/gsd/ns-context.md`, `commands/gsd/ns-manage.md`, `commands/gsd/ns-ideate.md`
+
+---
+
+### Health Validation `--context` Mode
+
+**Command:** `/gsd-health --context`
+
+**Purpose:** Estimate session context utilization on demand and warn the user when approaching the reasoning quality fracture point identified in 2025–2026 research for Claude Sonnet 4.6 with a 200K token context window.
+
+**Requirements:**
+- REQ-HEALTH-06: `--context` flag MUST estimate session context utilization and report against three utilization bands
+- REQ-HEALTH-07: Context utilization at 60–70% MUST warn the user to consider `/gsd-thread`
+- REQ-HEALTH-08: Context utilization above 70% MUST issue a critical warning recommending `/gsd-thread` immediately
+
+| Utilization | Status | Recommendation |
+|-------------|--------|----------------|
+| < 60% | OK | No action needed |
+| 60–70% | Warning | Consider `/gsd-thread` to continue in fresh context |
+| > 70% | Critical | Reasoning quality may degrade — `/gsd-thread` strongly recommended |
+
+The 70% threshold corresponds to ~140K tokens for claude-sonnet-4-6 (200K context). Above this point, multi-step reasoning reliability measurably degrades.
+
+**Reference file:** `commands/gsd/health.md`
