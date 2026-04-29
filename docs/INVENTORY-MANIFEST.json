@@ -1,5 +1,5 @@
 {
-  "generated": "2026-04-27",
+  "generated": "2026-04-29",
   "families": {
     "agents": [
       "gsd-advisor-researcher",
@@ -83,6 +83,12 @@
       "/gsd-new-workspace",
       "/gsd-next",
       "/gsd-note",
+      "/gsd-ns-context",
+      "/gsd-ns-ideate",
+      "/gsd-ns-manage",
+      "/gsd-ns-project",
+      "/gsd-ns-review",
+      "/gsd-ns-workflow",
       "/gsd-pause-work",
       "/gsd-plan-milestone-gaps",
       "/gsd-plan-phase",
